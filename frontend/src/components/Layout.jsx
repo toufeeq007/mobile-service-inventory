@@ -49,7 +49,7 @@ export default function Layout({ children }) {
     setCanGoBack(window.history.length > 1);
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
-  }, []);
+  }, [location.pathname]);
 
   const handleGoBack = () => {
     navigate(-1);
