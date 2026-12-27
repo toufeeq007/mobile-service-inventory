@@ -1,27 +1,45 @@
-# Render Blueprint: one-click Docker deployment backed by external PostgreSQL
-# (Neon / Supabase / Render Postgres). Data persists in PostgreSQL even when
-# the free web service spins down or redeploys.
+# Render Blueprint: Docker deployment backed by external PostgreSQL
+# (Supabase / Neon / Render Postgres). Data persists in PostgreSQL even when
+# the web service spins down or redeploys.
+#
+# The live service is hosted in Render's Oregon region and auto-deploys main.
 services:
   - type: web
     name: mobile-service-inventory
     runtime: docker
+    # Free tier suits evaluation only: it spins down after inactivity (~30-60s
+    # cold start). Upgrade the live service to Starter for a production shop.
     plan: free
-    region: singapore
+    region: oregon
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /api/health
     autoDeploy: true
     envVars:
-      # Paste the Neon/Supabase/Render Postgres connection string when prompted
-      # by the Blueprint flow (e.g. postgresql://...?sslmode=require).
+      # Paste the PostgreSQL connection string from Supabase/Neon/Render when
+      # prompted by the Blueprint flow (keep ?sslmode=require).
+      # Supabase session pooler (IPv4-friendly) format:
+      # postgresql://postgres.<project-ref>:<password>@aws-1-<region>.pooler.supabase.com:5432/postgres?sslmode=require
       - key: DATABASE_URL
         sync: false
       # Render generates a strong secret automatically for JWT signing.
+      # Changing this value signs every user out.
       - key: JWT_SECRET_KEY
         generateValue: true
       # Single-process hosting: frontend uses relative /api URLs at build time.
       - key: VITE_API_URL
         value: ""
+      # Optional shop details printed on receipts and labels. Replace the sample
+      # values with the real shop details when deploying a new instance.
+      - key: SHOP_NAME
+        value: Mobile Service Centre
+      - key: SHOP_ADDRESS
+        sync: false
+      - key: SHOP_PHONE
+        sync: false
+      # Currency symbol shown on receipts, labels and the UI currency prefix.
+      - key: CURRENCY_SYMBOL
+        value: "₹"
       # First-boot admin bootstrap (only used while the users table is empty).
       - key: ADMIN_USERNAME
         value: admin
