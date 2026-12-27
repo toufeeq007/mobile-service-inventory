@@ -1,0 +1,33 @@
+# Dependencies and frontend build output
+node_modules/
+frontend/dist/
+
+# Python virtual environments, caches and bytecode
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Local environment files and secrets
+.env
+.env.*
+!.env.example
+
+# Runtime databases, persistent data and backups (never commit shop data)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+data/
+backups/
+
+# Editor / OS noise
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log

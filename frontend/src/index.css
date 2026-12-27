@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center px-4 py-2 bg-emerald-600 text-white text-sm font-semibold rounded-md shadow-sm transition-colors hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center px-4 py-2 bg-slate-200 text-slate-900 text-sm font-semibold rounded-md shadow-sm transition-colors hover:bg-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-300 focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none;
+  }
+  .btn-danger {
+    @apply inline-flex items-center justify-center px-4 py-2 bg-rose-600 text-white text-sm font-semibold rounded-md shadow-sm transition-colors hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none;
+  }
+  .input-field {
+    @apply block w-full px-3 py-2 text-sm border border-slate-300 rounded-md shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors;
+  }
+  .select-field {
+    @apply block w-full px-3 py-2 text-sm border border-slate-300 rounded-md shadow-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors;
+  }
+  .card-panel {
+    @apply bg-white rounded-xl shadow-panel border border-slate-200 overflow-hidden;
+  }
+  .badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold leading-none;
+  }
+  .badge-emerald {
+    @apply badge bg-emerald-50 text-emerald-700 border border-emerald-100;
+  }
+  .badge-amber {
+    @apply badge bg-amber-50 text-amber-700 border border-amber-100;
+  }
+  .badge-rose {
+    @apply badge bg-rose-50 text-rose-700 border border-rose-100;
+  }
+  .badge-slate {
+    @apply badge bg-slate-100 text-slate-700 border border-slate-200;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}

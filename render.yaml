@@ -1,0 +1,29 @@
+# Render Blueprint: one-click Docker deployment backed by external PostgreSQL
+# (Neon / Supabase / Render Postgres). Data persists in PostgreSQL even when
+# the free web service spins down or redeploys.
+services:
+  - type: web
+    name: mobile-service-inventory
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      # Paste the Neon/Supabase/Render Postgres connection string when prompted
+      # by the Blueprint flow (e.g. postgresql://...?sslmode=require).
+      - key: DATABASE_URL
+        sync: false
+      # Render generates a strong secret automatically for JWT signing.
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      # Single-process hosting: frontend uses relative /api URLs at build time.
+      - key: VITE_API_URL
+        value: ""
+      # First-boot admin bootstrap (only used while the users table is empty).
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false

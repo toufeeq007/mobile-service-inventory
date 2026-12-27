@@ -1,0 +1,12 @@
+* text=auto
+
+# Shell scripts and container/build files must stay LF for Linux/Docker/Render.
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+render.yaml text eol=lf
+
+# Windows launchers stay CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
