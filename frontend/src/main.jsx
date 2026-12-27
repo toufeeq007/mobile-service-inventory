@@ -14,3 +14,14 @@ ReactDOM.createRoot(document.getElementById("root")).render(
     </BrowserRouter>
   </React.StrictMode>
 );
+
+// PWA: prompt the user to install the app when the install prompt is available
+let deferredPrompt;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  window.dispatchEvent(new CustomEvent("pwa-install-ready"));
+});
+
+export { deferredPrompt };
+
