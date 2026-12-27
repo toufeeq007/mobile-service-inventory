@@ -30,13 +30,18 @@ export default function Layout({ children }) {
   const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(window.innerWidth >= 768);
   const [searchQuery, setSearchQuery] = useState("");
-  const [isMobile, setIsMobile] = useState(false);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
   const [canGoBack, setCanGoBack] = useState(false);
 
   useEffect(() => {
-    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    const checkMobile = () => {
+      const mobile = window.innerWidth < 768;
+      setIsMobile(mobile);
+      // When resizing from mobile to desktop, show sidebar; from desktop to mobile, hide it
+      if (!mobile) setSidebarOpen(true);
+    };
     checkMobile();
     window.addEventListener("resize", checkMobile);
     return () => window.removeEventListener("resize", checkMobile);
@@ -59,6 +64,14 @@ export default function Layout({ children }) {
     }
   };
 
+  const handleToggleSidebar = () => {
+    setSidebarOpen((prev) => !prev);
+  };
+
+  const handleCloseSidebar = () => {
+    if (isMobile) setSidebarOpen(false);
+  };
+
   useEffect(() => {
     const handleKeydown = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
@@ -70,16 +83,18 @@ export default function Layout({ children }) {
       }
       if (e.key === "Escape") {
         document.getElementById("global-search")?.blur();
+        if (isMobile) setSidebarOpen(false);
       }
     };
     window.addEventListener("keydown", handleKeydown);
     return () => window.removeEventListener("keydown", handleKeydown);
-  }, []);
+  }, [isMobile]);
 
   const handleSearch = (e) => {
     e.preventDefault();
     if (searchQuery.trim()) {
       navigate(`/inventory?search=${encodeURIComponent(searchQuery.trim())}`);
+      if (isMobile) setSidebarOpen(false);
     }
   };
 
@@ -90,51 +105,56 @@ export default function Layout({ children }) {
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         } w-64 md:relative md:translate-x-0 md:static md:h-auto md:border-r-0`}
       >
-          <div className="h-14 flex items-center justify-between px-6">
-            <div className="flex items-center gap-2">
-              <ShieldAlert className="w-5 h-5 text-emerald-500" />
-              <span className="font-bold text-white text-sm tracking-tight">
-                Service Centre
-              </span>
-            </div>
+        <div className="h-14 flex items-center justify-between px-6">
+          <div className="flex items-center gap-2">
+            <ShieldAlert className="w-5 h-5 text-emerald-500" />
+            <span className="font-bold text-white text-sm tracking-tight">
+              Service Centre
+            </span>
+          </div>
+          {isMobile && (
             <button
-              onClick={() => setSidebarOpen(false)}
+              onClick={handleCloseSidebar}
               className="w-8 h-8 rounded-md hover:bg-slate-800 flex items-center justify-center"
               aria-label="Close sidebar"
             >
               <X className="w-4 h-4 text-slate-400" />
             </button>
-          </div>
-          <nav className="flex-1 px-4 space-y-1">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = location.pathname.startsWith(item.path);
-              return (
-                <button
-                  key={item.name}
-                  onClick={() => navigate(item.path)}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                    isActive
-                      ? "bg-emerald-600 text-white shadow-sm"
-                      : "text-slate-300 hover:bg-slate-800 hover:text-white"
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  {item.name}
-                </button>
-              );
-            })}
-          </nav>
-          <div className="p-4 border-t border-slate-800">
-            <button
-              onClick={logout}
-              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-rose-400 hover:bg-rose-900/20 hover:text-rose-300 transition-colors"
-            >
-              <LogOut className="w-4 h-4" />
-              Sign out
-            </button>
-          </div>
-        </aside>
+          )}
+        </div>
+        <nav className="flex-1 px-4 space-y-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = location.pathname.startsWith(item.path);
+            return (
+              <button
+                key={item.name}
+                onClick={() => {
+                  navigate(item.path);
+                  if (isMobile) setSidebarOpen(false);
+                }}
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                  isActive
+                    ? "bg-emerald-600 text-white shadow-sm"
+                    : "text-slate-300 hover:bg-slate-800 hover:text-white"
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                {item.name}
+              </button>
+            );
+          })}
+        </nav>
+        <div className="p-4 border-t border-slate-800">
+          <button
+            onClick={logout}
+            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-rose-400 hover:bg-rose-900/20 hover:text-rose-300 transition-colors"
+          >
+            <LogOut className="w-4 h-4" />
+            Sign out
+          </button>
+        </div>
+      </aside>
       <div className={`flex-1 flex flex-col overflow-hidden relative ${
         isMobile ? (sidebarOpen ? "overflow-hidden" : "") : "pl-64"
       }`}>
@@ -151,7 +171,7 @@ export default function Layout({ children }) {
             )}
             {isMobile ? (
               <button
-                onClick={() => setSidebarOpen(true)}
+                onClick={handleToggleSidebar}
                 className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-200"
                 aria-label="Open menu"
               >
