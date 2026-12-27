@@ -55,7 +55,7 @@ export default function Login() {
                 <input
                   type="text"
                   className="input-field pl-9"
-                  placeholder="admin"
+                  placeholder="Enter your username"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   required
@@ -98,15 +98,10 @@ export default function Login() {
               )}
             </button>
           </form>
-          <div className="mt-6 pt-4 border-t border-slate-200">
-            <p className="text-sm text-slate-600 mb-2">
-              Demo credentials:
-            </p>
-            <ul className="text-xs text-slate-500 space-y-1">
-              <li>admin / admin123 <span className="font-bold">(Admin)</span></li>
-              <li>tech1 / tech123 <span className="font-bold">(Technician)</span></li>
-            </ul>
-          </div>
+          <p className="mt-6 pt-4 border-t border-slate-200 text-xs text-slate-500">
+            Accounts are created by your shop administrator. Contact them if you
+            need access or have forgotten your password.
+          </p>
         </div>
       </div>
     </div>

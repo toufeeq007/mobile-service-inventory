@@ -8,17 +8,40 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const storedUser = localStorage.getItem("sb_user");
     const token = localStorage.getItem("sb_token");
-    if (storedUser && token) {
-      try {
-        setUser(JSON.parse(storedUser));
-      } catch {
-        localStorage.removeItem("sb_user");
-        localStorage.removeItem("sb_token");
-      }
+    const storedUser = localStorage.getItem("sb_user");
+    if (!token || !storedUser) {
+      setLoading(false);
+      return;
     }
-    setLoading(false);
+
+    // Validate the stored token with the server so revoked or expired
+    // sessions (for example after a password reset) are cleared immediately.
+    let cancelled = false;
+    client
+      .get("/auth/me")
+      .then((response) => {
+        if (cancelled) return;
+        const userData = {
+          username: response.data.username,
+          role: response.data.role,
+        };
+        localStorage.setItem("sb_user", JSON.stringify(userData));
+        setUser(userData);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        localStorage.removeItem("sb_token");
+        localStorage.removeItem("sb_user");
+        setUser(null);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const login = async (username, password) => {
