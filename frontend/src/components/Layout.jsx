@@ -33,6 +33,7 @@ export default function Layout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [isMobile, setIsMobile] = useState(false);
+  const [canGoBack, setCanGoBack] = useState(false);
 
   useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth < 768);
@@ -40,6 +41,19 @@ export default function Layout({ children }) {
     window.addEventListener("resize", checkMobile);
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setCanGoBack(window.history.length > 1);
+    };
+    setCanGoBack(window.history.length > 1);
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  const handleGoBack = () => {
+    navigate(-1);
+  };
 
   useEffect(() => {
     const handleKeydown = (e) => {
@@ -123,7 +137,16 @@ export default function Layout({ children }) {
         !isMobile && sidebarOpen ? "pl-64" : ""
       }`}>
         <header className="h-14 border-b border-slate-200 bg-white flex items-center justify-between px-6 shrink-0 z-20">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
+            {canGoBack && (
+              <button
+                onClick={handleGoBack}
+                className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-200"
+                aria-label="Go back"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+            )}
             {isMobile ? (
               <button
                 onClick={() => setSidebarOpen(true)}
