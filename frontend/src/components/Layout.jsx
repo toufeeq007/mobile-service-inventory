@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate, Outlet } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import {
@@ -42,17 +42,21 @@ export default function Layout({ children }) {
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
+  const historyRef = useRef([location.pathname]);
+
   useEffect(() => {
-    const handlePopState = () => {
-      setCanGoBack(window.history.length > 1);
-    };
-    setCanGoBack(window.history.length > 1);
-    window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
+    if (historyRef.current[historyRef.current.length - 1] !== location.pathname) {
+      historyRef.current.push(location.pathname);
+    }
+    setCanGoBack(historyRef.current.length > 1);
   }, [location.pathname]);
 
   const handleGoBack = () => {
-    navigate(-1);
+    if (historyRef.current.length > 1) {
+      historyRef.current.pop();
+      const previous = historyRef.current[historyRef.current.length - 1];
+      navigate(previous);
+    }
   };
 
   useEffect(() => {
