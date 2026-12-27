@@ -44,7 +44,7 @@ Finder** that maps any phone model to the physical glass box to pull.
 | Database | SQLite (local shop PC) or PostgreSQL (Supabase / Neon / Render), psycopg2 |
 | Auth | JWT (`python-jose`), bcrypt, login rate limiting, token revocation on password change |
 | Reporting / Labels | ReportLab (receipts & QR labels) |
-| Frontend | React 18, Vite 5, Tailwind CSS, Axios, `html5-qrcode`, Lucide icons |
+| Frontend | React 18, Vite 8, React Router 7, Tailwind CSS, Axios, `html5-qrcode`, Lucide icons |
 | Hosting | Docker, Render Blueprint (`render.yaml`, Oregon), Supabase PostgreSQL |
 | Testing / CI | pytest, httpx, GitHub Actions (`backend` tests + `frontend` build) |
 | Tooling | Git, GitHub, npm, Python venv, Supabase CLI |
@@ -96,7 +96,7 @@ Finder** that maps any phone model to the physical glass box to pull.
 ## Prerequisites
 
 - Python 3.12+
-- Node.js 20+ and npm
+- Node.js 22+ and npm (Vite 8 requires Node 20.19+ or 22.12+)
 - Git
 - PostgreSQL server only if you want cloud/PostgreSQL mode (Neon, Supabase,
   Render Postgres, or a local install)
@@ -592,6 +592,9 @@ All notable changes are documented here. Format follows
 - Removed the demo credentials block from the login page.
 - Default login token lifetime reduced to 12 hours
   (`ACCESS_TOKEN_EXPIRE_MINUTES`).
+- Upgraded frontend dependencies to Vite 8, `@vitejs/plugin-react` 6 and
+  React Router 7 (`npm audit` reports 0 vulnerabilities); Docker build and CI
+  use Node 22.
 - `GET /api/admin/backups` and `GET /api/admin/backups/latest` now return `501`
   on PostgreSQL, consistent with `POST /api/admin/backup`.
 - `render.yaml` aligned with the live Oregon deployment and updated with shop
