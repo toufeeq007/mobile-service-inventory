@@ -130,14 +130,29 @@ if ASSETS_DIR.exists():
 
 # Serve PWA files (manifest.json, service-worker.js, icons, favicon.ico)
 # directly from the dist root so they aren't caught by the SPA fallback.
-# API routes and /assets take precedence; remaining paths fall through to
-# the SPA fallback below for React Router client-side routes.
+# These routes are registered after the API routers so /api/* still works,
+# and before the SPA fallback so PWA files take precedence.
 if DIST_DIR.exists():
-    app.mount(
-        "/",
-        StaticFiles(directory=str(DIST_DIR), html=True),
-        name="dist",
-    )
+    from fastapi.responses import FileResponse
+
+    _PWA_FILES = {
+        "/manifest.json": "manifest.json",
+        "/service-worker.js": "service-worker.js",
+        "/icon-192.png": "icon-192.png",
+        "/icon-512.png": "icon-512.png",
+        "/icon-192.svg": "icon-192.svg",
+        "/icon-512.svg": "icon-512.svg",
+        "/favicon.ico": "favicon.ico",
+    }
+
+    for _path, _filename in _PWA_FILES.items():
+        _file_path = DIST_DIR / _filename
+
+        @app.get(_path)
+        def _serve_pwa_file(_file_path: Path = _file_path):
+            if _file_path.exists():
+                return FileResponse(str(_file_path))
+            raise HTTPException(status_code=404, detail="PWA file not found")
 
 
 # ---------------------------------------------------------------------------
