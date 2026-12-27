@@ -85,12 +85,11 @@ export default function Layout({ children }) {
 
   return (
     <div className="flex h-screen bg-slate-50">
-      {!isMobile && (
-        <aside
-          className={`fixed inset-y-0 left-0 z-30 w-64 bg-charcoal-900 border-r border-slate-800 flex flex-col transform transition-transform duration-300 ${
-            sidebarOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
-        >
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 bg-charcoal-900 border-r border-slate-800 flex flex-col transform transition-transform duration-300 ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-full"
+        } w-64 md:relative md:translate-x-0 md:static md:h-auto md:border-r-0`}
+      >
           <div className="h-14 flex items-center justify-between px-6">
             <div className="flex items-center gap-2">
               <ShieldAlert className="w-5 h-5 text-emerald-500" />
@@ -136,9 +135,8 @@ export default function Layout({ children }) {
             </button>
           </div>
         </aside>
-      )}
       <div className={`flex-1 flex flex-col overflow-hidden relative ${
-        !isMobile && sidebarOpen ? "pl-64" : ""
+        isMobile ? (sidebarOpen ? "overflow-hidden" : "") : "pl-64"
       }`}>
         <header className="h-14 border-b border-slate-200 bg-white flex items-center justify-between px-6 shrink-0 z-20">
           <div className="flex items-center gap-3">
