@@ -1,16 +1,70 @@
 """Pydantic v2 request/response schemas for the service centre API."""
 
+import re
 from decimal import Decimal
-from typing import List, Optional
+from typing import List, Literal, Optional
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
+
+_USERNAME_RE = re.compile(r"^[A-Za-z0-9_.-]{3,50}$")
+_WEAK_PASSWORDS = {
+    "12345678",
+    "123456789",
+    "admin123",
+    "admin1234",
+    "admin@123",
+    "changeme",
+    "changeme1",
+    "password",
+    "password1",
+    "password123",
+    "qwerty123",
+    "tech123",
+    "technician",
+    "technician1",
+    "welcome1",
+}
+
+
+def validate_username(value: str) -> str:
+    cleaned = (value or "").strip()
+    if not _USERNAME_RE.fullmatch(cleaned):
+        raise ValueError(
+            "Username must be 3-50 characters and contain only letters, "
+            "numbers, '.', '_' or '-'"
+        )
+    return cleaned
+
+
+def validate_new_password(value: str) -> str:
+    if not isinstance(value, str) or not (8 <= len(value) <= 128):
+        raise ValueError("Password must be between 8 and 128 characters")
+    if not any(ch.isalpha() for ch in value) or not any(ch.isdigit() for ch in value):
+        raise ValueError("Password must include at least one letter and one number")
+    if value.lower() in _WEAK_PASSWORDS:
+        raise ValueError("Password is too common; choose a stronger password")
+    return value
 
 
 class UserCreate(BaseModel):
     username: str
     password: str
-    role: str = "technician"
+    role: Literal["admin", "technician"] = "technician"
+
+    @field_validator("username")
+    @classmethod
+    def _username_valid(cls, value: str) -> str:
+        return validate_username(value)
+
+    @field_validator("password")
+    @classmethod
+    def _password_valid(cls, value: str, info) -> str:
+        value = validate_new_password(value)
+        username = info.data.get("username")
+        if username and value.lower() == str(username).lower():
+            raise ValueError("Password must not match the username")
+        return value
 
 
 class UserOut(BaseModel):
@@ -19,6 +73,29 @@ class UserOut(BaseModel):
     role: str
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class UserRoleUpdate(BaseModel):
+    role: Literal["admin", "technician"]
+
+
+class AdminPasswordReset(BaseModel):
+    new_password: str
+
+    @field_validator("new_password")
+    @classmethod
+    def _password_valid(cls, value: str) -> str:
+        return validate_new_password(value)
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str
+
+    @field_validator("new_password")
+    @classmethod
+    def _password_valid(cls, value: str) -> str:
+        return validate_new_password(value)
 
 
 class LoginRequest(BaseModel):

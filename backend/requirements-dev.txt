@@ -1,0 +1,4 @@
+# Test-only dependencies (not needed to run the app or build the Docker image).
+-r app/requirements.txt
+pytest==8.4.2
+httpx==0.28.1

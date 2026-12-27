@@ -1,7 +1,14 @@
 """Thermal receipt endpoint.
 
 GET /api/jobs/{job_id}/receipt?width=80  -> HTML print template (58mm or 80mm)
+
+Shop details and currency are configurable through environment variables
+(SHOP_NAME, SHOP_ADDRESS, SHOP_PHONE, CURRENCY_SYMBOL). Device lock codes are
+never printed on customer receipts.
 """
+
+import os
+from html import escape
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import HTMLResponse
@@ -13,10 +20,10 @@ from ..database import get_db
 
 router = APIRouter(prefix="/api/jobs", tags=["receipts"])
 
-
-SHOP_NAME = "Mobile Service Centre"
-SHOP_ADDRESS = "123 Main Street, Electronics Market"
-SHOP_PHONE = "+91-98765-43210"
+SHOP_NAME = os.getenv("SHOP_NAME") or "Mobile Service Centre"
+SHOP_ADDRESS = os.getenv("SHOP_ADDRESS") or ""
+SHOP_PHONE = os.getenv("SHOP_PHONE") or ""
+CURRENCY_SYMBOL = os.getenv("CURRENCY_SYMBOL") or "₹"
 
 
 @router.get("/{job_id}/receipt", response_class=HTMLResponse)
@@ -35,40 +42,46 @@ def get_receipt(
         .first()
     )
     if not job:
-        # Return a simple error HTML page
         return HTMLResponse(
-            content=f"<html><body><h2>Job #{job_id} not found</h2></body></html>",
+            content=f"<html><body><h2>Job #{escape(str(job_id))} not found</h2></body></html>",
             status_code=404,
         )
 
-    mm = "80mm" if width == 58 else "80mm"
     page_width = "58mm" if width == 58 else "80mm"
+    currency = escape(CURRENCY_SYMBOL)
+    shop_name = escape(SHOP_NAME)
+    contact_parts = [escape(part) for part in (SHOP_ADDRESS, SHOP_PHONE) if part]
+    shop_contact_html = "<br>".join(contact_parts)
 
     balance_due = float((job.total_bill or 0) - (job.advance_paid or 0))
     parts_total = sum(
         float((jp.unit_sell_price or 0) * jp.qty) for jp in job.job_parts
     )
 
-    # Build itemized rows
     parts_rows = ""
     for jp in job.job_parts:
         part = jp.part
+        part_name = escape(part.name if part else "Part")
         line_total = float((jp.unit_sell_price or 0) * jp.qty)
+        unit_price = float(jp.unit_sell_price or 0)
         parts_rows += f"""
         <tr>
-            <td class="item-name">{jp.qty}x {part.name if part else 'Part'}</td>
+            <td class="item-name">{jp.qty}x {part_name}</td>
             <td class="item-qty">{jp.qty}</td>
-            <td class="item-price">₹{(jp.unit_sell_price or 0):.2f}</td>
-            <td class="item-total">₹{line_total:.2f}</td>
+            <td class="item-price">{currency}{unit_price:.2f}</td>
+            <td class="item-total">{currency}{line_total:.2f}</td>
         </tr>
         """
 
+    created_at = (
+        job.created_at.strftime("%d-%m-%Y %H:%M") if job.created_at else "-"
+    )
     html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Receipt {job.job_code}</title>
+<title>Receipt {escape(job.job_code)}</title>
 <style>
     @page {{
         size: {page_width} auto;
@@ -174,28 +187,27 @@ def get_receipt(
 <body>
 <div class="receipt">
     <div class="header">
-        <div class="shop-name">{SHOP_NAME}</div>
-        <div class="shop-info">{SHOP_ADDRESS}<br>{SHOP_PHONE}</div>
+        <div class="shop-name">{shop_name}</div>
+        <div class="shop-info">{shop_contact_html}</div>
     </div>
 
     <div class="info-row">
-        <span><span class="info-label">Ticket:</span> {job.job_code}</span>
-        <span><span class="info-label">Date:</span> {job.created_at.strftime('%d-%m-%Y %H:%M') if job.created_at else '-'}</span>
+        <span><span class="info-label">Ticket:</span> {escape(job.job_code)}</span>
+        <span><span class="info-label">Date:</span> {escape(created_at)}</span>
     </div>
     <div class="info-row">
-        <span><span class="info-label">Customer:</span> {job.customer_name}</span>
-        <span><span class="info-label">Phone:</span> {job.customer_phone}</span>
+        <span><span class="info-label">Customer:</span> {escape(job.customer_name or "")}</span>
+        <span><span class="info-label">Phone:</span> {escape(job.customer_phone or "")}</span>
     </div>
     <div class="info-row">
-        <span><span class="info-label">Device:</span> {job.device_brand} {job.device_model}</span>
+        <span><span class="info-label">Device:</span> {escape(job.device_brand or "")} {escape(job.device_model or "")}</span>
     </div>
     <div class="info-row">
-        <span><span class="info-label">IMEI/Serial:</span> {job.imei_serial}</span>
+        <span><span class="info-label">IMEI/Serial:</span> {escape(job.imei_serial or "")}</span>
     </div>
     <div class="info-row">
-        <span><span class="info-label">Issue:</span> {job.issue_description}</span>
+        <span><span class="info-label">Issue:</span> {escape(job.issue_description or "")}</span>
     </div>
-    {f"<div class=\"info-row\"><span><span class=\"info-label\">Lock Code:</span> {job.lock_code}</span></div>" if job.lock_code else ""}
 
     <div class="divider"></div>
 
@@ -218,30 +230,30 @@ def get_receipt(
     <div class="totals">
         <div class="total-row">
             <span>Parts Total</span>
-            <span>₹{parts_total:.2f}</span>
+            <span>{currency}{parts_total:.2f}</span>
         </div>
         <div class="total-row">
             <span>Labor Charge</span>
-            <span>₹{float(job.labor_charge or 0):.2f}</span>
+            <span>{currency}{float(job.labor_charge or 0):.2f}</span>
         </div>
         <div class="total-row bold">
             <span>Total Bill</span>
-            <span>₹{float(job.total_bill or 0):.2f}</span>
+            <span>{currency}{float(job.total_bill or 0):.2f}</span>
         </div>
         <div class="total-row">
             <span>Advance Paid</span>
-            <span>₹{float(job.advance_paid or 0):.2f}</span>
+            <span>{currency}{float(job.advance_paid or 0):.2f}</span>
         </div>
         <div class="total-row bold">
             <span>Balance Due</span>
-            <span>₹{balance_due:.2f}</span>
+            <span>{currency}{balance_due:.2f}</span>
         </div>
     </div>
 
     <div class="footer">
         <p>Warranty: As per supplier policy. No returns on installed parts.</p>
         <p>Thank you for your business!</p>
-        <p>Serviced by: Mobile Service Centre</p>
+        <p>Serviced by: {shop_name}</p>
     </div>
 </div>
 

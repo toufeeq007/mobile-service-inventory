@@ -1,5 +1,7 @@
 """Authentication helpers: bcrypt password hashing, JWT issue/verify, role checks."""
 
+import hashlib
+import hmac
 import os
 from datetime import datetime, timedelta, timezone
 
@@ -28,8 +30,22 @@ if SECRET_KEY == "dev-secret-change-me-in-production":
         "[auth] WARNING: JWT_SECRET_KEY is not set; using the insecure "
         "development default. Set JWT_SECRET_KEY in production."
     )
+
+
+def _int_env(name: str, default: int) -> int:
+    raw = (os.getenv(name) or "").strip()
+    if not raw:
+        return default
+    try:
+        value = int(raw)
+        return value if value > 0 else default
+    except ValueError:
+        return default
+
+
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7  # 7 days
+# 12 hours by default; override with ACCESS_TOKEN_EXPIRE_MINUTES if needed.
+ACCESS_TOKEN_EXPIRE_MINUTES = _int_env("ACCESS_TOKEN_EXPIRE_MINUTES", 60 * 12)
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 oauth2_scheme_optional = OAuth2PasswordBearer(
@@ -63,33 +79,58 @@ def authenticate_user(db: Session, username: str, password: str):
     return user
 
 
-def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
+def _password_fingerprint(password_hash: str) -> str:
+    """Short fingerprint bound into JWTs so password changes revoke old tokens.
+
+    When a password is changed or reset, the bcrypt hash changes, so tokens
+    carrying the old fingerprint fail verification immediately. No database
+    schema change is needed.
+    """
+    return hashlib.sha256(password_hash.encode("utf-8")).hexdigest()[:16]
+
+
+def create_access_token(
+    data: dict,
+    expires_delta: timedelta | None = None,
+    password_hash: str | None = None,
+) -> str:
     to_encode = data.copy()
-    expire = datetime.now(timezone.utc) + (
-        expires_delta or timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    )
-    to_encode.update({"exp": expire})
+    now = datetime.now(timezone.utc)
+    expire = now + (expires_delta or timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES))
+    to_encode.update({"exp": expire, "iat": now})
+    if password_hash is not None:
+        to_encode["pwv"] = _password_fingerprint(password_hash)
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+
+
+def _user_from_token(token: str, db: Session) -> User | None:
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+    except JWTError:
+        return None
+    username = payload.get("sub")
+    token_fingerprint = payload.get("pwv")
+    if not username or not token_fingerprint:
+        return None
+    user = db.query(User).filter(User.username == username).first()
+    if user is None:
+        return None
+    expected = _password_fingerprint(user.password_hash)
+    if not hmac.compare_digest(str(token_fingerprint), expected):
+        return None
+    return user
 
 
 def get_current_user(
     token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)
 ) -> User:
-    credentials_exception = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Could not validate credentials",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
-    try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        username: str | None = payload.get("sub")
-        if username is None:
-            raise credentials_exception
-    except JWTError:
-        raise credentials_exception
-    user = db.query(User).filter(User.username == username).first()
+    user = _user_from_token(token, db)
     if user is None:
-        raise credentials_exception
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Could not validate credentials",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     return user
 
 
@@ -99,14 +140,7 @@ def get_current_user_optional(
 ) -> User | None:
     if not token:
         return None
-    try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        username: str | None = payload.get("sub")
-        if username is None:
-            return None
-    except JWTError:
-        return None
-    return db.query(User).filter(User.username == username).first()
+    return _user_from_token(token, db)
 
 
 def require_role(allowed_roles: list[str]):

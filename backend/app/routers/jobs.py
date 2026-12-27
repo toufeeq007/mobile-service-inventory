@@ -264,7 +264,8 @@ def update_job(
     job.device_brand = job_in.device_brand
     job.device_model = job_in.device_model
     job.imei_serial = job_in.imei_serial
-    job.lock_code = job_in.lock_code
+    # Never re-store a device lock code once the job has been delivered.
+    job.lock_code = None if job.status == "delivered" else job_in.lock_code
     job.issue_description = job_in.issue_description
     job.device_condition = job_in.device_condition
     job.labor_charge = job_in.labor_charge
@@ -527,6 +528,9 @@ def update_job_status(
 
     if new_status == "delivered":
         job.completed_at = func.now()
+        # Device unlock codes are only needed during repair; clear them on
+        # delivery so they are not retained indefinitely.
+        job.lock_code = None
 
     db.commit()
     db.refresh(job)

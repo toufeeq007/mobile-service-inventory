@@ -9,6 +9,7 @@ Endpoints:
     GET    /api/parts/sku/{sku}    Exact SKU lookup (barcode/QR)
 """
 
+import os
 from html import escape
 from typing import Optional
 
@@ -22,6 +23,7 @@ from ..auth import get_current_user, require_role
 from ..database import get_db
 
 router = APIRouter(prefix="/api/parts", tags=["parts"])
+CURRENCY_SYMBOL = os.getenv("CURRENCY_SYMBOL") or "₹"
 
 
 def _build_qr_svg(data: str) -> str:
@@ -456,7 +458,7 @@ def get_part_label(
       <div class="meta">{grade} · {model_snippet}</div>
     </div>
     <div>
-      <div class="price">₹{sell_price}</div>
+      <div class="price">{escape(CURRENCY_SYMBOL)}{sell_price}</div>
       <div class="bin">{bin_location}</div>
     </div>
   </div>
