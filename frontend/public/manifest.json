@@ -1,5 +1,5 @@
 {
-  "name": "Service Centre — Inventory &amp; Repair Jobs",
+  "name": "Service Centre — Inventory & Repair Jobs",
   "short_name": "Service Centre",
   "description": "Mobile repair shop inventory, tempered glass box finder, repair jobs, receipts, and team management.",
   "start_url": "/",
@@ -14,23 +14,35 @@
   "categories": ["business", "productivity", "utilities"],
   "icons": [
     {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
       "src": "/icon-192.svg",
       "sizes": "192x192",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "/icon-512.svg",
       "sizes": "512x512",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ],
   "screenshots": [
     {
-      "src": "/icon-192.svg",
+      "src": "/icon-192.png",
       "sizes": "192x192",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "form_factor": "narrow",
       "label": "Service Centre app home screen"
     }
@@ -41,14 +53,14 @@
       "short_name": "Inventory",
       "description": "View spare parts and tempered glass boxes",
       "url": "/inventory",
-      "icons": [{ "src": "/icon-192.svg", "sizes": "192x192" }]
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
     },
     {
       "name": "Repair Jobs",
       "short_name": "Jobs",
       "description": "View and create repair jobs",
       "url": "/jobs",
-      "icons": [{ "src": "/icon-192.svg", "sizes": "192x192" }]
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
     }
   ]
 }
