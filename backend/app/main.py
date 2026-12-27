@@ -128,6 +128,17 @@ app.include_router(users_router.router)
 if ASSETS_DIR.exists():
     app.mount("/assets", StaticFiles(directory=str(ASSETS_DIR)), name="assets")
 
+# Serve PWA files (manifest.json, service-worker.js, icons, favicon.ico)
+# directly from the dist root so they aren't caught by the SPA fallback.
+# API routes and /assets take precedence; remaining paths fall through to
+# the SPA fallback below for React Router client-side routes.
+if DIST_DIR.exists():
+    app.mount(
+        "/",
+        StaticFiles(directory=str(DIST_DIR), html=True),
+        name="dist",
+    )
+
 
 # ---------------------------------------------------------------------------
 # Admin backup endpoints
