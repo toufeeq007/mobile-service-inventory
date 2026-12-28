@@ -1,4 +1,4 @@
-# Mobile Service Centre Inventory & Tempered Glass Box Finder
+# Mobile Service Centre Inventory
 
 A complete single-shop management app for mobile repair businesses: spare-parts
 inventory, repair jobs with printable receipts, supplier purchases and RMA
